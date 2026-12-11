@@ -11,6 +11,7 @@ import org.enthusia.teleport.EnthusiaTeleportPlugin;
 import org.enthusia.teleport.home.BedHome;
 import org.enthusia.teleport.home.Home;
 import org.enthusia.teleport.home.HomeManager;
+import org.enthusia.teleport.player.TeleportPresence;
 import org.enthusia.teleport.request.TeleportRequestManager;
 
 import java.util.ArrayList;
@@ -18,7 +19,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 import static org.enthusia.teleport.command.CommandStrings.ignoresEqualCase;
@@ -48,7 +48,7 @@ public class TeleportTabCompleter implements TabCompleter {
     ) {
         return switch (command.getName().toLowerCase(Locale.ROOT)) {
             case "tpa", "tpask", "tpahere", "invsee", "inventorysee", "endersee", "enderview" ->
-                    tabPlayers(args, 0);
+                    tabPlayers(sender, args, 0);
             case "tpaccept", "tpyes", "tpadeny", "tpno" -> tabIncomingRequests(sender, args, 0);
             case "tpignore" -> tabTpIgnore(sender, args);
             case "home" -> tabHome(sender, args);
@@ -67,12 +67,13 @@ public class TeleportTabCompleter implements TabCompleter {
     // Helpers
     // ---------------------------------------------------------------------
 
-    private List<String> tabPlayers(String[] args, int argIndex) {
+    private List<String> tabPlayers(CommandSender sender, String[] args, int argIndex) {
         if (args.length == NO_ARGUMENTS || args.length - 1 != argIndex) return Collections.emptyList();
 
         String prefix = args[argIndex].toLowerCase(Locale.ROOT);
 
         return Bukkit.getOnlinePlayers().stream()
+                .filter(candidate -> !(sender instanceof Player viewer) || TeleportPresence.visibleTo(viewer, candidate))
                 .map(Player::getName)
                 .filter(name -> name.toLowerCase(Locale.ROOT).startsWith(prefix))
                 .sorted(String.CASE_INSENSITIVE_ORDER)
@@ -80,7 +81,7 @@ public class TeleportTabCompleter implements TabCompleter {
     }
 
     private List<String> tabTpIgnore(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player)) {
+        if (!(sender instanceof Player viewer)) {
             return Collections.emptyList();
         }
 
@@ -94,6 +95,7 @@ public class TeleportTabCompleter implements TabCompleter {
 
             suggestions.addAll(
                     Bukkit.getOnlinePlayers().stream()
+                            .filter(candidate -> TeleportPresence.visibleTo(viewer, candidate))
                             .map(Player::getName)
                             .filter(n -> n.toLowerCase(Locale.ROOT).startsWith(prefix))
                             .sorted(String.CASE_INSENSITIVE_ORDER)
@@ -219,7 +221,7 @@ public class TeleportTabCompleter implements TabCompleter {
 
         return reqMgr.getIncomingRequests(player).stream()
                 .map(req -> Bukkit.getPlayer(req.getSender()))
-                .filter(Objects::nonNull)
+                .filter(candidate -> TeleportPresence.visibleTo(player, candidate))
                 .map(Player::getName)
                 .filter(name -> name.toLowerCase(Locale.ROOT).startsWith(prefix))
                 .distinct()

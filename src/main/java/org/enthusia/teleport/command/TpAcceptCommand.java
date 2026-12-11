@@ -7,6 +7,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.enthusia.teleport.EnthusiaTeleportPlugin;
 import org.enthusia.teleport.combat.CombatTeleportPolicy;
+import org.enthusia.teleport.player.TeleportPresence;
 import org.enthusia.teleport.request.TeleportRequest;
 import org.enthusia.teleport.request.TeleportRequestManager;
 import org.enthusia.teleport.request.TeleportRequestType;
@@ -45,7 +46,7 @@ public class TpAcceptCommand implements CommandExecutor {
 
         if (args.length >= 1) {
             Player from = Bukkit.getPlayerExact(args[0]);
-            if (from == null) {
+            if (!TeleportPresence.visibleTo(target, from)) {
                 msg.send(target, "teleport.no-pending-from",
                         Map.of("sender", args[0]));
                 return true;
@@ -61,7 +62,7 @@ public class TpAcceptCommand implements CommandExecutor {
         }
 
         Player senderPlayer = req.getSenderPlayer();
-        if (senderPlayer == null || !senderPlayer.isOnline()) {
+        if (TeleportPresence.hidden(target) || !TeleportPresence.visibleTo(target, senderPlayer)) {
             msg.send(target, "teleport.requester-offline");
             reqMgr.removeRequest(req);
             return true;

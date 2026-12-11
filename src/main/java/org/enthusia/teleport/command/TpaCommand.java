@@ -7,6 +7,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.enthusia.teleport.EnthusiaTeleportPlugin;
 import org.enthusia.teleport.combat.CombatTeleportPolicy;
+import org.enthusia.teleport.player.TeleportPresence;
 import org.enthusia.teleport.ignore.IgnoreManager;
 import org.enthusia.teleport.request.TeleportRequestManager;
 import org.enthusia.teleport.request.TeleportRequestType;
@@ -54,7 +55,7 @@ public class TpaCommand implements CommandExecutor {
 
         String targetName = args[0];
         Player target = Bukkit.getPlayerExact(targetName);
-        if (target == null || !target.isOnline()) {
+        if (TeleportPresence.hidden(player) || !TeleportPresence.visibleTo(player, target)) {
             msg.send(player, "teleport.request.player-not-found",
                     Map.of(TARGET_PLACEHOLDER, targetName));
             return true;

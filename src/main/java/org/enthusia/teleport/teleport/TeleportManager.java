@@ -1,5 +1,7 @@
 package org.enthusia.teleport.teleport;
 
+import org.enthusia.teleport.player.TeleportPresence;
+
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -13,7 +15,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.metadata.MetadataValue;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 import org.enthusia.teleport.EnthusiaTeleportPlugin;
@@ -302,7 +303,8 @@ public final class TeleportManager implements TeleportApi, Listener {
                                           boolean cancelOnAnchorCombat) {
         startTeleport(
                 player,
-                () -> anchor != null && anchor.isOnline() ? anchor.getLocation() : null,
+                () -> !TeleportPresence.hidden(player) && TeleportPresence.visibleTo(player, anchor)
+                        ? anchor.getLocation() : null,
                 useSafeSearch,
                 anchor,
                 warmupKey,
@@ -667,19 +669,7 @@ public final class TeleportManager implements TeleportApi, Listener {
     }
 
     private boolean isHidden(Player player) {
-        return player.getGameMode() == GameMode.SPECTATOR || hasTrueMetadata(player, "vanish") || hasTrueMetadata(player, "vanished");
-    }
-
-    private boolean hasTrueMetadata(Player player, String key) {
-        if (!player.hasMetadata(key)) {
-            return false;
-        }
-        for (MetadataValue value : player.getMetadata(key)) {
-            if (value != null && (value.asBoolean() || "true".equalsIgnoreCase(value.asString()))) {
-                return true;
-            }
-        }
-        return false;
+        return player.getGameMode() == GameMode.SPECTATOR || TeleportPresence.hidden(player);
     }
 
     private void playTeleportSound(Player player) {
