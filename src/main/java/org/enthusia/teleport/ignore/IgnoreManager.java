@@ -41,7 +41,11 @@ public class IgnoreManager {
     }
 
     public void reload() {
-        // reloadPlugin() flushes first, so loading here cannot discard an unsaved toggle.
+        // A failed preflush leaves changes queued for retry. Loading stale data would discard them.
+        if (dirty) {
+            plugin.getLogger().warning("Skipping ignore.yml reload until pending changes are saved.");
+            return;
+        }
         load();
     }
 
