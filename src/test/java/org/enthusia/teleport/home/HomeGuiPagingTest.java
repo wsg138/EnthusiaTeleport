@@ -135,16 +135,17 @@ class HomeGuiPagingTest {
         open(55);
         click(NEXT);
         assertEquals(1, nextTick.size());
-        switch (stale) {
-            case CLOSED -> top = mock(Inventory.class);
-            case REPLACED -> menu.openHomeGui(player);
-            case DISCONNECTED -> when(player.isOnline()).thenReturn(false);
-            case RECONNECTED -> {
+        Runnable invalidate = switch (stale) {
+            case CLOSED -> () -> top = mock(Inventory.class);
+            case REPLACED -> () -> menu.openHomeGui(player);
+            case DISCONNECTED -> () -> when(player.isOnline()).thenReturn(false);
+            case RECONNECTED -> () -> {
                 var replacement = mock(Player.class);
                 when(replacement.getUniqueId()).thenReturn(owner);
                 bukkit.when(() -> Bukkit.getPlayer(owner)).thenReturn(replacement);
-            }
-        }
+            };
+        };
+        invalidate.run();
         var expected = top;
         nextTick.remove().run();
         assertSame(expected, top);
