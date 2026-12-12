@@ -352,10 +352,20 @@ public final class HomeGuiManager implements Listener {
                 case ANCHOR -> plugin.getAnchorHomes().teleport(player);
             }
         } else if (holder.page > 0 && slot == size - INVENTORY_ROW_SIZE) {
-            openHomeGui(player, holder.page - 1);
+            deferPage(player, holder, holder.page - 1);
         } else if (holder.hasNext && slot == size - 1) {
-            openHomeGui(player, holder.page + 1);
+            deferPage(player, holder, holder.page + 1);
         }
+    }
+
+    private void deferPage(Player player, HomeGuiHolder holder, int page) {
+        // InventoryClickEvent must finish before changing the open inventory.
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (player.isOnline() && Bukkit.getPlayer(holder.getOwner()) == player
+                    && player.getOpenInventory().getTopInventory().getHolder() == holder) {
+                openHomeGui(player, page);
+            }
+        });
     }
 
     private void handleAdminHomeGuiClick(InventoryClickEvent event, Player player, AdminHomeGuiHolder holder) {
